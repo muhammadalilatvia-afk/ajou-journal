@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor panel – AJOU Tashkent Student Research Journal</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/site.css?v=3">
+</head>
+<body>
+<main class="wrap" id="root" style="margin-top:30px"><div class="empty">Loading…</div></main>
+<script type="module">
+  import { frame, esc, fmtDate, fmtDateTime, fmtSize, statusBadge, link, qs, toast, studentsFromCsv, download, csvCell, $, $$ } from "./js/common.js?v=2";
+  import { STATUS } from "./js/config.js?v=2";
+  const { api, me } = await frame("admin");
+  const root = $("#root");
+  let tab = qs("tab") || "submissions", filter = "active", selected = qs("id") || null;
+  if (!me) location.replace(link("login.html?next=admin.html"));
+  else if (me.profile?.role !== "admin") root.innerHTML = `<div class="card empty"><h2>Editors only</h2><p>Your account (${esc(me.profile?.student_id)}) is not an editor account.</p></div>`;
+  else start();
+
+  function start() {
+    root.innerHTML = `
+      <div class="section-head"><div><div class="kicker">Editorial office</div><h1>Editor panel</h1></div></div>
+      <div class="tabs" id="mainTabs">
+        <button data-t="submissions">Submissions</button><button data-t="students">Student ID list</button><button data-t="departments">Departments</button>
+      </div>
+      <div id="view"></div>`;
+    $$("#mainTabs button").forEach((b) => (b.onclick = () => { tab = b.dataset.t; render(); }));
+    render();
+  }
+  function render() {
+    $$("#mainTabs button").forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
+    ({ submissions, students, departments })[tab]();
+  }
+
+  // ------------------------------------------------------------------ submissions
+  const FILTERS = [
+    ["active", "Needs action", (s) => ["submitted", "under_review", "accepted"].includes(s.status)],
+    ["revisions", "Waiting for author", (s) => s.status === "revisions"],
+    ["published", "Published", (s) => s.status === "published"],
+    ["rejected", "Rejected", (s) => s.status === "rejected"],
+    ["all", "All", () => true],
+  ];
+  async function submissions() {
+    const all = await api.allSubmissions();
+    const fn = FILTERS.find((x) => x[0] === filter)[2];
+    const rows = all.filter(fn);
+    $("#view").innerHTML = `
+      <div class="row" style="margin-bottom:12px">${FILTERS.map(([k, label, f]) => `<button class="btn small ${k === filter ? "navy" : ""}" data-f="${k}">${label} <span class="count">${all.filter(f).length}</span></button>`).join("")}
+        <span class="spacer"></span><button class="btn small" id="exportSubs">⬇ Export CSV</button></div>
+      <div class="admin-grid">
+        <div class="table-wrap">${rows.length ? `<table><thead><tr><th>Manuscript</th><th>Title / author</th><th>Status</th><th>Updated</th></tr></thead><tbody>
+          ${rows.map((s) => `<tr class="click ${s.id === selected ? "sel" : ""}" data-id="${s.id}">
+            <td>${esc(s.manuscript_no)}<br><span class="muted small">v${s.version}</span></td>
+            <td><b>${esc(s.title)}</b><br><span class="muted small">${esc(s.owner_profile?.full_name || "")} · ${esc(s.owner_profile?.student_id || "")} · ${esc(s.department)}</span></td>
+            <td>${statusBadge(s.status)}</td><td class="small">${fmtDate(s.updated_at)}</td></tr>`).join("")}</tbody></table>`
+          : `<div class="empty">No submissions here.</div>`}</div>
+        <div id="detail" class="detail"><div class="card empty">Select a submission to review it.</div></div>
+      </div>`;
+    $$("[data-f]").forEach((b) => (b.onclick = () => { filter = b.dataset.f; submissions(); }));
+    $$("tr[data-id]").forEach((tr) => (tr.onclick = () => { selected = tr.dataset.id; $$("tr.sel").forEach((x) => x.classList.remove("sel")); tr.classList.add("sel"); detail(selected); }));
+    $("#exportSubs").onclick = () => download(`submissions-${new Date().toISOString().slice(0, 10)}.csv`,
+      [["manuscript_no", "title", "student_id", "student_name", "department", "type", "status", "version", "submitted_at", "updated_at", "published_at"].join(","),
+       ...all.map((s) => [s.manuscript_no, s.title, s.owner_profile?.student_id, s.owner_profile?.full_name, s.department, s.article_type, s.status, s.version, s.submitted_at, s.updated_at, s.published_at].map(csvCell).join(","))].join("\n"));
+    if (selected && all.some((s) => s.id === selected)) detail(selected);
+  }
+
+  const ACTIONS = {
+    submitted:    [["under_review", "Start review", "navy"], ["revisions", "Request revisions", ""], ["published", "Approve & publish", "green"], ["accepted", "Accept (publish later)", ""], ["rejected", "Reject", "red"]],
+    under_review: [["revisions", "Request revisions", ""], ["published", "Approve & publish", "green"], ["accepted", "Accept (publish later)", ""], ["rejected", "Reject", "red"]],
+    revisions:    [["under_review", "Back to review", ""], ["rejected", "Reject", "red"]],
+    accepted:     [["published", "Publish now", "green"], ["revisions", "Request revisions", ""], ["rejected", "Reject", "red"]],
+    published:    [["accepted", "Unpublish", "red"]],
+    rejected:     [["under_review", "Reopen", ""]],
+  };
+
+  async function detail(id) {
+    const s = await api.submission(id);
+    const box = $("#detail");
+    if (!s) { box.innerHTML = `<div class="card empty">Not found.</div>`; return; }
+    const d = s.declarations || {};
+    box.innerHTML = `<div class="card">
+      <div class="row"><span class="kicker">${esc(s.manuscript_no)} · v${s.version}</span><span class="spacer"></span>${statusBadge(s.status)}</div>
+      <h2 style="margin:8px 0">${esc(s.title)}</h2>
+      <p class="small" style="margin:0">Submitted by <b>${esc(s.owner_profile?.full_name)}</b> (${esc(s.owner_profile?.student_id)}) on ${fmtDate(s.submitted_at)}</p>
+      <p class="small">${s.authors.map((a) => `${esc(a.name)}${a.corresponding ? "*" : ""} — <span class="muted">${esc(a.affiliation)}${a.email ? " · " + esc(a.email) : ""}</span>`).join("<br>")}</p>
+      <p class="small muted">${esc(s.article_type)} · ${esc(s.department)}</p>
+      <details open><summary><b>Abstract</b></summary><p style="white-space:pre-line;font-size:15px">${esc(s.abstract)}</p></details>
+      <p>${s.keywords.map((k) => `<span class="tag">${esc(k)}</span>`).join("")}</p>
+      <p class="small">Declarations: ${["originality", "no_conflict", "consent_publish", "ethics"].map((k) => `${d[k] ? "✅" : "⬜"} ${k.replace("_", " ")}`).join(" · ")}
+        ${s.conflict_note ? `<br>Conflict statement: <i>${esc(s.conflict_note)}</i>` : ""}</p>
+      <div class="row"><button class="btn" id="pdfBtn">📄 Open PDF (${fmtSize(s.pdf_size)})</button>
+        ${s.status === "published" ? `<a class="btn" href="${link("article.html?id=" + s.id)}" target="_blank">Public page ↗</a>` : ""}</div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+      <h3>Decision / feedback</h3>
+      <textarea id="msg" rows="4" placeholder="Message to the author (required when requesting revisions). Shown on the author's submission page."></textarea>
+      <div class="row" style="margin-top:8px">${(ACTIONS[s.status] || []).map(([st, label, cls]) => `<button class="btn small ${cls}" data-st="${st}">${label}</button>`).join("")}</div>
+      <div class="row" style="margin-top:8px"><button class="btn small" id="commentBtn">💬 Add comment only</button>
+        <label class="small"><input type="checkbox" id="toAuthor" checked> visible to the author</label></div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+      <h3>History</h3>
+      <ul class="timeline">${s.events.map((e) => `<li class="k-${e.kind} ${e.to_author ? "" : "internal"}">
+        <b>${e.kind === "submitted" ? "Submitted" : e.kind === "resubmitted" ? `Resubmitted (v${e.version})` : e.kind === "comment" ? (e.to_author ? "Comment to author" : "Internal note") : `${esc(STATUS[e.from_status]?.label || "")} → ${esc(STATUS[e.to_status]?.label || e.to_status)}`}</b>
+        <span class="when">· ${esc(e.actor_profile?.full_name || "")} · ${fmtDateTime(e.created_at)}</span>
+        ${e.message ? `<div class="msg">${esc(e.message)}</div>` : ""}</li>`).join("")}</ul>
+    </div>`;
+    $("#pdfBtn").onclick = async () => { try { window.open(await api.pdfUrl(s.pdf_path, s.pdf_name), "_blank"); } catch (e) { toast(e.message, "err"); } };
+    $$("[data-st]", box).forEach((b) => (b.onclick = async () => {
+      const st = b.dataset.st, msg = $("#msg").value.trim();
+      if (st === "revisions" && !msg) { $("#msg").focus(); return toast("Write what the author must revise", "err"); }
+      if (["rejected", "accepted"].includes(st) && s.status === "published") { if (!confirm("Remove this article from the public site?")) return; }
+      else if (st === "rejected" && !confirm("Reject this manuscript?")) return;
+      b.disabled = true;
+      try { await api.setStatus(s.id, st, msg); toast(`Status: ${STATUS[st].label}`); await submissions(); }
+      catch (e) { toast(e.message, "err"); b.disabled = false; }
+    }));
+    $("#commentBtn").onclick = async () => {
+      const msg = $("#msg").value.trim();
+      if (!msg) return toast("Write a comment first", "err");
+      try { await api.comment(s.id, msg, $("#toAuthor").checked); toast("Comment added"); detail(s.id); } catch (e) { toast(e.message, "err"); }
+    };
+  }
+
+  // ------------------------------------------------------------------ students
+  async function students() {
+    const rows = await api.students();
+    $("#view").innerHTML = `
+      <div class="two-col">
+        <div class="card">
+          <h3>Import student IDs (CSV)</h3>
+          <p class="small muted">Columns: <code>student_id, full_name, department, email</code> (only <code>student_id</code> is required; a header row is recommended).
+            Existing IDs are updated, new ones are added. Only IDs on this list can create an account.</p>
+          <input type="file" id="csv" accept=".csv,text/csv">
+          <div id="csvPreview" class="small" style="margin-top:8px"></div>
+          <a class="small" href="sample/students-template.csv" download>Download a CSV template</a>
+        </div>
+        <div class="card">
+          <h3>Add one student ID</h3>
+          <form id="addOne" class="grid2">
+            <label class="field"><span>Student ID</span><input type="text" name="sid" required></label>
+            <label class="field"><span>Full name</span><input type="text" name="sname"></label>
+            <label class="field"><span>Department</span><input type="text" name="dep"></label>
+            <label class="field"><span>E-mail <em>(optional)</em></span><input type="email" name="mail"></label>
+            <div><button class="btn navy">Add to list</button></div>
+          </form>
+        </div>
+      </div>
+      <div class="row" style="margin:20px 0 10px"><b>${rows.filter((r) => !r.removed).length} IDs on the list · ${rows.filter((r) => r.account).length} accounts</b>
+        <span class="spacer"></span><input type="search" id="sq" placeholder="Filter…" style="width:220px"><button class="btn small" id="exportStu">⬇ Export CSV</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Student ID</th><th>Name</th><th>Department</th><th>Account</th><th></th></tr></thead>
+        <tbody id="stuBody"></tbody></table></div>`;
+    const body = $("#stuBody");
+    const draw = () => {
+      const q = $("#sq").value.trim().toLowerCase();
+      body.innerHTML = rows.filter((r) => !q || [r.student_id, r.full_name, r.department].join(" ").toLowerCase().includes(q)).map((r) => `<tr>
+        <td><b>${esc(r.student_id)}</b>${r.removed ? ` <span class="status s-rejected">removed from list</span>` : ""}</td>
+        <td>${esc(r.account?.full_name || r.full_name)}${r.email ? `<br><span class="muted small">${esc(r.email)}</span>` : ""}</td>
+        <td class="small">${esc(r.department)}</td>
+        <td>${r.account ? `<span class="status ${r.account.role === "admin" ? "s-under_review" : "s-published"}">${r.account.role === "admin" ? "Editor" : "Registered"}</span>` : `<span class="muted small">not registered</span>`}</td>
+        <td style="white-space:nowrap">${r.account && r.account.id !== me.user.id ? `<button class="btn small" data-role="${esc(r.student_id)}" data-to="${r.account.role === "admin" ? "student" : "admin"}">${r.account.role === "admin" ? "Remove editor" : "Make editor"}</button>` : ""}
+          ${r.account?.id !== me.user.id ? `<button class="btn small red" data-del="${esc(r.student_id)}" data-acc="${r.account ? 1 : 0}">Remove</button>` : ""}</td></tr>`).join("");
+      $$("[data-role]", body).forEach((b) => (b.onclick = async () => {
+        try { await api.setRole(b.dataset.role, b.dataset.to); toast("Role updated"); students(); } catch (e) { toast(e.message, "err"); }
+      }));
+      $$("[data-del]", body).forEach((b) => (b.onclick = async () => {
+        const sid = b.dataset.del;
+        let delAcc = false;
+        if (b.dataset.acc === "1") {
+          if (!confirm(`Remove ${sid} from the list? They will not be able to register again.`)) return;
+          delAcc = confirm(`Also DELETE the account of ${sid} and all their submissions? This cannot be undone.\n\nOK = delete account too, Cancel = keep the account.`);
+        } else if (!confirm(`Remove ${sid} from the list?`)) return;
+        try { await api.removeStudent(sid, delAcc); toast("Removed"); students(); } catch (e) { toast(e.message, "err"); }
+      }));
+    };
+    $("#sq").oninput = draw; draw();
+    $("#exportStu").onclick = () => download("student-ids.csv", ["student_id,full_name,department,email,registered,role",
+      ...rows.map((r) => [r.student_id, r.full_name, r.department, r.email || "", r.account ? "yes" : "no", r.account?.role || ""].map(csvCell).join(","))].join("\n"));
+    $("#csv").onchange = async (e) => {
+      const fl = e.target.files[0]; if (!fl) return;
+      const list = studentsFromCsv(await fl.text());
+      if (!list.length) { $("#csvPreview").textContent = "No student IDs found in this file."; return; }
+      $("#csvPreview").innerHTML = `Found <b>${list.length}</b> IDs (e.g. ${list.slice(0, 3).map((s) => esc(s.student_id)).join(", ")}).
+        <button class="btn small primary" id="doImport">Import ${list.length}</button>`;
+      $("#doImport").onclick = async () => {
+        try {
+          let added = 0, updated = 0, skipped = 0;
+          for (let i = 0; i < list.length; i += 500) {
+            const r = await api.importStudents(list.slice(i, i + 500));
+            added += r.added; updated += r.updated; skipped += r.skipped;
+          }
+          toast(`Imported: ${added} added, ${updated} updated, ${skipped} skipped`); students();
+        } catch (err) { toast(err.message, "err"); }
+      };
+    };
+    $("#addOne").onsubmit = async (e) => {
+      e.preventDefault(); const f = e.target;
+      try {
+        const r = await api.importStudents([{ student_id: f.sid.value.trim().toUpperCase(), full_name: f.sname.value.trim(), department: f.dep.value.trim(), email: f.mail.value.trim().toLowerCase() }]);
+        toast(r.added ? "Added" : r.updated ? "Updated existing ID" : "Invalid ID (3–32 characters)", r.skipped ? "err" : "ok"); students();
+      } catch (err) { toast(err.message, "err"); }
+    };
+  }
+
+  // ------------------------------------------------------------------ departments
+  async function departments() {
+    const list = await api.departments();
+    $("#view").innerHTML = `<div class="two-col">
+      <div class="table-wrap"><table><thead><tr><th>Department</th><th></th></tr></thead><tbody>
+        ${list.map((d) => `<tr><td><b>${esc(d.name)}</b><br><span class="muted small">${esc(d.description)}</span></td>
+          <td><button class="btn small red" data-dep="${d.id}">Remove</button></td></tr>`).join("")}</tbody></table></div>
+      <form class="card" id="addDep"><h3>Add department</h3>
+        <label class="field"><span>Name</span><input type="text" name="dname" required></label>
+        <label class="field"><span>Short description</span><input type="text" name="desc"></label>
+        <button class="btn navy">Add</button>
+        <p class="small muted">Removing a department does not change articles already published under it.</p></form></div>`;
+    $$("[data-dep]").forEach((b) => (b.onclick = async () => {
+      if (!confirm("Remove this department from the list?")) return;
+      try { await api.removeDepartment(Number(b.dataset.dep)); departments(); } catch (e) { toast(e.message, "err"); }
+    }));
+    $("#addDep").onsubmit = async (e) => {
+      e.preventDefault();
+      try { await api.addDepartment(e.target.dname.value.trim(), e.target.desc.value.trim()); toast("Added"); departments(); } catch (err) { toast(err.message, "err"); }
+    };
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# Never commit real student lists or exports
+private/
+*.private.csv
+exports/
+student-ids*.csv
+submissions-*.csv
+.DS_Store
+Thumbs.db
+node_modules/
+.claude/

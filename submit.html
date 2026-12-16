@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My submissions – AJOU Tashkent Student Research Journal</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/site.css?v=3">
+</head>
+<body>
+<main class="wrap" id="root" style="margin-top:30px"><div class="empty">Loading…</div></main>
+
+<template id="formTpl">
+  <form id="artForm" class="card" novalidate>
+    <h2 id="formTitle">New submission</h2>
+    <div id="feedbackBox"></div>
+
+    <h3>1. Article</h3>
+    <label class="field"><span>Title</span><input type="text" name="title" maxlength="300" required></label>
+    <label class="field"><span>Abstract <em>(150–300 words recommended)</em></span>
+      <textarea name="abstract" rows="9" maxlength="5000" required></textarea>
+      <small class="hint" id="absCount"></small></label>
+    <label class="field"><span>Keywords <em>(3–6, separated by commas)</em></span>
+      <input type="text" name="keywords" placeholder="e.g. machine learning, public transport, Tashkent" required></label>
+    <div class="grid2">
+      <label class="field"><span>Department</span><select name="department" required><option value="">Choose…</option></select></label>
+      <label class="field"><span>Article type</span><select name="article_type" required><option value="">Choose…</option></select></label>
+    </div>
+
+    <h3>2. Authors and affiliations</h3>
+    <p class="muted small" style="margin-top:-6px">List every author in the order they appear in the article. Tick the corresponding author.</p>
+    <div id="authors"></div>
+    <button type="button" class="btn small" id="addAuthor">+ Add co-author</button>
+
+    <h3 style="margin-top:24px">3. Full article (PDF)</h3>
+    <div class="dropzone" id="drop" tabindex="0">
+      <b>Choose the PDF</b> or drop it here<br><span class="muted small" id="pdfRules"></span>
+      <div id="fileInfo" class="small" style="margin-top:8px"></div>
+      <input type="file" id="pdf" accept="application/pdf,.pdf" hidden>
+    </div>
+    <div class="progress hidden" id="prog"><div></div></div>
+
+    <h3 style="margin-top:24px">4. Declarations</h3>
+    <label class="check"><input type="checkbox" name="originality"><span><b>Originality.</b> This manuscript is the original work of the listed authors, has not been published before and is not under review elsewhere. All sources are cited.</span></label>
+    <label class="check"><input type="checkbox" name="no_conflict"><span><b>Conflicts of interest.</b> The authors have no conflict of interest, or have described it below.</span></label>
+    <label class="field" style="margin-left:30px"><span>Conflict of interest statement <em>(optional)</em></span><input type="text" name="conflict_note" placeholder="e.g. The study was funded by company X."></label>
+    <label class="check"><input type="checkbox" name="consent_publish"><span><b>Consent to publish.</b> All authors agree to the submission and, if accepted, to open-access publication of the article and its abstract on this website under CC BY 4.0.</span></label>
+    <label class="check"><input type="checkbox" name="ethics"><span><b>Ethics</b> <em class="muted">(if applicable)</em>. Research involving people had their informed consent, and personal data is anonymised.</span></label>
+
+    <label class="field" style="margin-top:16px"><span id="coverLabel">Message to the editor <em>(optional)</em></span><textarea name="cover_letter" rows="3"></textarea></label>
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary big" id="sendBtn">Submit article</button>
+      <a class="btn" href="submit.html" data-link>Cancel</a>
+    </div>
+  </form>
+</template>
+
+<script type="module">
+  import { frame, esc, fmtDate, fmtDateTime, fmtSize, statusBadge, link, qs, toast, checkPdf, $, $$ } from "./js/common.js?v=2";
+  import { ARTICLE_TYPES, MAX_PDF_MB, STATUS } from "./js/config.js?v=2";
+  const { api, me } = await frame("submit");
+  const root = $("#root");
+  if (!me) location.replace(link("login.html?next=" + encodeURIComponent("submit.html" + location.search.replace(/[?&]demo\b/, ""))));
+  else if (qs("new") !== null) showForm(null);
+  else if (qs("id")) showSubmission(qs("id"));
+  else showList();
+
+  async function showList() {
+    const list = await api.mySubmissions();
+    root.innerHTML = `
+      <div class="section-head">
+        <div><div class="kicker">${esc(me.profile.full_name)} · ${esc(me.profile.student_id)}</div><h1>My submissions</h1></div>
+        <a class="btn primary big" href="${link("submit.html?new")}">+ New submission</a>
+      </div>
+      ${list.some((s) => s.status === "revisions") ? `<div class="notice warn"><b>Action needed:</b> the editor asked for revisions on one of your manuscripts. Open it to read the feedback and upload a revised version.</div>` : ""}
+      ${list.length ? `<div class="table-wrap"><table>
+        <thead><tr><th>Manuscript</th><th>Title</th><th>Status</th><th>Submitted</th><th>Last update</th></tr></thead>
+        <tbody>${list.map((s) => `<tr class="click" data-id="${s.id}">
+          <td>${esc(s.manuscript_no)}<br><span class="muted small">v${s.version}</span></td>
+          <td><a href="${link("submit.html?id=" + s.id)}">${esc(s.title)}</a><br><span class="muted small">${esc(s.article_type)} · ${esc(s.department)}</span></td>
+          <td>${statusBadge(s.status)}</td><td>${fmtDate(s.submitted_at)}</td><td>${fmtDate(s.updated_at)}</td></tr>`).join("")}</tbody></table></div>`
+        : `<div class="card empty"><h3>No submissions yet</h3><p>When your article is ready as a PDF, submit it here.</p><a class="btn primary" href="${link("submit.html?new")}">Submit your first article</a></div>`}`;
+    $$("tr[data-id]").forEach((tr) => (tr.onclick = (e) => { if (e.target.tagName !== "A") location.href = link("submit.html?id=" + tr.dataset.id); }));
+  }
+
+  function timeline(events) {
+    return `<ul class="timeline">${events.map((e) => {
+      const who = e.actor_profile ? (e.actor_profile.role === "admin" ? "Editor" : e.actor_profile.full_name) : (e.kind === "submitted" || e.kind === "resubmitted" ? "You" : "Editor");
+      const what = e.kind === "submitted" ? "Manuscript submitted" : e.kind === "resubmitted" ? `Revised version ${e.version} submitted`
+        : e.kind === "comment" ? "Comment from the editor" : `Status changed to ${STATUS[e.to_status]?.label || e.to_status}`;
+      return `<li class="k-${e.kind}"><b>${esc(what)}</b> <span class="when">· ${esc(who)} · ${fmtDateTime(e.created_at)}</span>
+        ${e.message ? `<div class="msg ${e.kind === "status" ? "feedback" : ""}">${esc(e.message)}</div>` : ""}</li>`;
+    }).join("")}</ul>`;
+  }
+
+  async function showSubmission(id) {
+    const s = await api.submission(id);
+    if (!s) { root.innerHTML = `<div class="card empty">Submission not found. <a href="${link("submit.html")}">Back</a></div>`; return; }
+    const canRevise = s.status === "revisions";
+    root.innerHTML = `
+      <p><a href="${link("submit.html")}">← My submissions</a></p>
+      <div class="admin-grid">
+        <div class="card">
+          <div class="row"><span class="kicker">${esc(s.manuscript_no)} · version ${s.version}</span><span class="spacer"></span>${statusBadge(s.status)}</div>
+          <h2 style="margin-top:8px">${esc(s.title)}</h2>
+          <p class="small">${s.authors.map((a) => `${esc(a.name)}${a.corresponding ? "*" : ""} <span class="muted">(${esc(a.affiliation)})</span>`).join("<br>")}</p>
+          <p class="small muted">${esc(s.article_type)} · ${esc(s.department)} · submitted ${fmtDate(s.submitted_at)}</p>
+          <h3>Abstract</h3><p style="white-space:pre-line">${esc(s.abstract)}</p>
+          <p>${s.keywords.map((k) => `<span class="tag">${esc(k)}</span>`).join("")}</p>
+          <div class="row"><button class="btn" id="pdfBtn">📄 ${esc(s.pdf_name)} (${fmtSize(s.pdf_size)})</button>
+            ${s.status === "published" ? `<a class="btn green" href="${link("article.html?id=" + s.id)}">View public page</a>` : ""}</div>
+          ${canRevise ? `<div class="notice warn" style="margin-top:18px"><b>Revisions requested.</b> Read the editor's feedback, then upload a revised version.
+             <div style="margin-top:10px"><button class="btn primary" id="reviseBtn">Revise and resubmit</button></div></div>` : ""}
+          ${s.status === "submitted" || s.status === "under_review" ? `<p class="muted small" style="margin-top:16px">Your manuscript is with the editors. You will see their feedback here.</p>` : ""}
+        </div>
+        <div class="card"><h3>Review history and feedback</h3>${timeline(s.events)}</div>
+      </div>`;
+    $("#pdfBtn").onclick = async () => { try { window.open(await api.pdfUrl(s.pdf_path, s.pdf_name), "_blank"); } catch (e) { toast(e.message, "err"); } };
+    if (canRevise) $("#reviseBtn").onclick = () => showForm(s);
+  }
+
+  async function showForm(existing) {
+    const depts = await api.departments();
+    root.innerHTML = "";
+    root.append($("#formTpl").content.cloneNode(true));
+    $$("[data-link]", root).forEach((a) => (a.href = link(a.getAttribute("href"))));
+    const f = $("#artForm");
+    f.department.innerHTML += depts.map((d) => `<option>${esc(d.name)}</option>`).join("");
+    f.article_type.innerHTML += ARTICLE_TYPES.map((t) => `<option>${esc(t)}</option>`).join("");
+    $("#pdfRules").textContent = `PDF only · maximum ${MAX_PDF_MB} MB · the complete article including references`;
+    const defaultAff = `${me.profile.department ? "Department of " + me.profile.department + ", " : ""}AJOU University in Tashkent`;
+    let file = null;
+
+    const authorRow = (a = {}) => {
+      const d = document.createElement("div");
+      d.className = "author-row";
+      d.innerHTML = `<input type="text" placeholder="Full name" class="a-name" value="${esc(a.name || "")}" aria-label="Author name">
+        <input type="text" placeholder="Affiliation (department, university, city)" class="a-aff" value="${esc(a.affiliation || "")}" aria-label="Affiliation">
+        <input type="email" placeholder="E-mail (optional)" class="a-mail" value="${esc(a.email || "")}" aria-label="E-mail">
+        <label><input type="radio" name="corr" class="a-corr" ${a.corresponding ? "checked" : ""}> Corresponding</label>
+        <button type="button" class="btn small red" title="Remove author">✕</button>`;
+      d.querySelector("button").onclick = () => { if ($$(".author-row").length > 1) d.remove(); else toast("At least one author is required", "err"); };
+      $("#authors").append(d);
+    };
+    $("#addAuthor").onclick = () => authorRow({ affiliation: "AJOU University in Tashkent" });
+
+    if (existing) {
+      $("#formTitle").textContent = `Revise ${existing.manuscript_no} (new version ${existing.version + 1})`;
+      $("#sendBtn").textContent = "Resubmit revised version";
+      $("#coverLabel").innerHTML = "Response to the editor <em>(what you changed)</em>";
+      const fb = existing.events.filter((e) => e.message && (e.kind === "comment" || e.to_status === "revisions"));
+      if (fb.length) $("#feedbackBox").innerHTML = `<div class="notice warn"><b>Editor feedback</b>${fb.map((e) => `<div style="white-space:pre-wrap;margin-top:6px">${esc(e.message)}</div>`).join("")}</div>`;
+      f.title.value = existing.title; f.abstract.value = existing.abstract; f.keywords.value = existing.keywords.join(", ");
+      f.department.value = existing.department; f.article_type.value = existing.article_type; f.conflict_note.value = existing.conflict_note || "";
+      existing.authors.forEach(authorRow);
+      $("#fileInfo").innerHTML = `Current file: <b>${esc(existing.pdf_name)}</b> (${fmtSize(existing.pdf_size)}). Choose a new PDF to replace it.`;
+    } else {
+      authorRow({ name: me.profile.full_name, affiliation: defaultAff, corresponding: true });
+      if (me.profile.department && depts.some((d) => d.name === me.profile.department)) f.department.value = me.profile.department;
+    }
+
+    const words = () => { const n = f.abstract.value.trim().split(/\s+/).filter(Boolean).length; $("#absCount").textContent = `${n} words`; };
+    f.abstract.addEventListener("input", words); words();
+
+    const pick = async (fl) => {
+      try { await checkPdf(fl, MAX_PDF_MB); file = fl; $("#fileInfo").innerHTML = `✓ <b>${esc(fl.name)}</b> (${fmtSize(fl.size)})`; }
+      catch (e) { file = null; $("#fileInfo").innerHTML = `<span style="color:#b91c1c">${esc(e.message)}</span>`; }
+    };
+    const drop = $("#drop"), input = $("#pdf");
+    drop.onclick = () => input.click();
+    drop.onkeydown = (e) => (e.key === "Enter" || e.key === " ") && input.click();
+    input.onchange = () => input.files[0] && pick(input.files[0]);
+    drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+    drop.ondragleave = () => drop.classList.remove("over");
+    drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); e.dataTransfer.files[0] && pick(e.dataTransfer.files[0]); };
+
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const authors = $$(".author-row").map((r) => ({
+        name: r.querySelector(".a-name").value.trim(), affiliation: r.querySelector(".a-aff").value.trim(),
+        email: r.querySelector(".a-mail").value.trim(), corresponding: r.querySelector(".a-corr").checked,
+      }));
+      const keywords = f.keywords.value.split(/[,;]+/).map((k) => k.trim()).filter(Boolean);
+      const problems = [];
+      if (f.title.value.trim().length < 5) problems.push("a title");
+      if (f.abstract.value.trim().length < 50) problems.push("an abstract (at least 50 characters)");
+      if (!keywords.length) problems.push("keywords");
+      if (!f.department.value) problems.push("the department");
+      if (!f.article_type.value) problems.push("the article type");
+      if (authors.some((a) => !a.name || !a.affiliation)) problems.push("a name and affiliation for every author");
+      if (!authors.some((a) => a.corresponding)) problems.push("a corresponding author");
+      if (!file && !existing) problems.push("the PDF");
+      if (!(f.originality.checked && f.no_conflict.checked && f.consent_publish.checked)) problems.push("the originality, conflict-of-interest and consent declarations");
+      if (problems.length) return toast("Please add " + problems.join(", ") + ".", "err");
+
+      const btn = $("#sendBtn"); btn.disabled = true;
+      try {
+        let pdf = existing ? { path: existing.pdf_path, name: existing.pdf_name, size: existing.pdf_size } : null;
+        if (file) {
+          $("#prog").classList.remove("hidden");
+          pdf = await api.uploadPdf(file, (p) => ($("#prog div").style.width = Math.round(p * 100) + "%"));
+        }
+        const payload = {
+          title: f.title.value.trim(), abstract: f.abstract.value.trim(), keywords, authors,
+          department: f.department.value, article_type: f.article_type.value,
+          pdf_path: pdf.path, pdf_name: pdf.name, pdf_size: pdf.size,
+          declarations: { originality: f.originality.checked, no_conflict: f.no_conflict.checked, consent_publish: f.consent_publish.checked, ethics: f.ethics.checked },
+          conflict_note: f.conflict_note.value.trim(), cover_letter: f.cover_letter.value.trim(),
+        };
+        if (existing) { await api.resubmit(existing.id, payload); toast("Revised version submitted"); location.href = link("submit.html?id=" + existing.id); }
+        else { const id = await api.submit(payload); toast("Article submitted"); location.href = link("submit.html?id=" + id); }
+      } catch (err) { toast(err.message, "err"); btn.disabled = false; }
+    };
+  }
+</script>
+</body>
+</html>

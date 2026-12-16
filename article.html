@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Article – AJOU Tashkent Student Research Journal</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/site.css?v=3">
+</head>
+<body>
+<main id="root"><div class="wrap"><div class="empty">Loading…</div></div></main>
+<script type="module">
+  import { frame, esc, fmtDate, fmtSize, link, qs, toast, $ } from "./js/common.js?v=2";
+  import { JOURNAL } from "./js/config.js?v=2";
+  const { api } = await frame("articles");
+  const a = qs("id") ? await api.article(qs("id")).catch(() => null) : null;
+  if (!a) {
+    $("#root").innerHTML = `<div class="wrap"><div class="card empty" style="margin-top:40px"><h2>Article not found</h2>
+      <p>This article does not exist or has not been published.</p><a class="btn" href="${link("articles.html")}">Browse articles</a></div></div>`;
+  } else {
+    document.title = `${a.title} – ${JOURNAL.short}`;
+    const affs = [...new Set(a.authors.map((x) => x.affiliation))];
+    const year = a.published_at.slice(0, 4);
+    const surname = (n) => { const p = n.trim().split(/\s+/); return p.length > 1 ? `${p[p.length - 1]}, ${p.slice(0, -1).map((x) => x[0] + ".").join(" ")}` : n; };
+    const names = a.authors.map((x) => surname(x.name));
+    const citeAuthors = names.length > 1 ? names.slice(0, -1).join(", ") + ", & " + names[names.length - 1] : names[0];
+    const url = location.href.replace(/[?&]demo\b/, "");
+    $("#root").innerHTML = `
+      <header class="article-head"><div class="wrap">
+        <div class="type-label">${esc(a.article_type)} · <a href="${link("articles.html?department=" + encodeURIComponent(a.department))}">${esc(a.department)}</a></div>
+        <h1>${esc(a.title)}</h1>
+        <div class="author-list">${a.authors.map((x) => `${esc(x.name)}<sup>${affs.indexOf(x.affiliation) + 1}${x.corresponding ? "*" : ""}</sup>`).join(", ")}</div>
+        <ol class="affils">${affs.map((f, i) => `<li><sup>${i + 1}</sup> ${esc(f)}</li>`).join("")}</ol>
+        ${a.authors.some((x) => x.corresponding) ? `<p class="small muted" style="margin:4px 0 0">* Corresponding author</p>` : ""}
+        <div class="row" style="margin-top:18px">
+          <button class="btn primary big" id="dl">⬇ Download PDF</button>
+          <span class="muted small">Full article · PDF · ${fmtSize(a.pdf_size)}</span>
+        </div>
+      </div></header>
+      <div class="wrap article-body">
+        <article>
+          <h2>Abstract</h2>
+          <div class="abstract">${esc(a.abstract)}</div>
+          <h3 style="margin-top:26px">Keywords</h3>
+          <div>${a.keywords.map((k) => `<a class="tag" href="${link("articles.html?keyword=" + encodeURIComponent(k))}">${esc(k)}</a>`).join("")}</div>
+        </article>
+        <aside class="side">
+          <div class="card">
+            <dl>
+              <dt>Published</dt><dd>${fmtDate(a.published_at)}</dd>
+              <dt>Submitted</dt><dd>${fmtDate(a.submitted_at)}</dd>
+              <dt>Department</dt><dd>${esc(a.department)}</dd>
+              <dt>Type</dt><dd>${esc(a.article_type)}</dd>
+              <dt>Article ID</dt><dd>${esc(a.manuscript_no)}</dd>
+              <dt>Access</dt><dd>Open access · CC BY 4.0</dd>
+            </dl>
+          </div>
+          <div class="card" style="margin-top:14px">
+            <b>How to cite</b>
+            <p class="cite" id="cite">${esc(citeAuthors)} (${year}). ${esc(a.title)}. <i>${esc(JOURNAL.name)}</i>, ${esc(a.manuscript_no)}. ${esc(url)}</p>
+            <button class="btn small" id="copyCite">Copy citation</button>
+          </div>
+        </aside>
+      </div>`;
+    $("#dl").onclick = async (e) => {
+      const btn = e.currentTarget; btn.disabled = true;
+      try {
+        const href = await api.pdfUrl(a.pdf_path, safeName(a));
+        const el = document.createElement("a");
+        el.href = href; el.download = safeName(a); document.body.append(el); el.click(); el.remove();
+      } catch (err) { toast(err.message, "err"); }
+      btn.disabled = false;
+    };
+    $("#copyCite").onclick = async () => { await navigator.clipboard.writeText($("#cite").innerText); toast("Citation copied"); };
+  }
+  function safeName(a) { return `${a.manuscript_no} ${a.title}`.replace(/[^\w\- ]+/g, "").trim().slice(0, 90).replace(/\s+/g, "_") + ".pdf"; }
+</script>
+</body>
+</html>

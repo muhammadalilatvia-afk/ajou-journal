@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Articles – AJOU Tashkent Student Research Journal</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/site.css?v=3">
+</head>
+<body>
+<main class="wrap">
+  <div class="section" style="margin-top:30px">
+    <div class="kicker">Repository</div>
+    <h1>Articles</h1>
+    <form id="searchForm" class="row" role="search" style="margin:14px 0 24px">
+      <input type="search" id="q" placeholder="Search titles, abstracts, authors, keywords…" aria-label="Search" style="flex:1;min-width:220px">
+      <select id="sort" aria-label="Sort" style="width:auto"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="title">Title A–Z</option></select>
+    </form>
+    <div class="browse">
+      <aside class="filters card">
+        <h3 style="margin-top:0">Department</h3>
+        <select id="dept"><option value="">All departments</option></select>
+        <h3>Article type</h3>
+        <select id="type"><option value="">All types</option></select>
+        <h3>Year</h3>
+        <select id="year"><option value="">All years</option></select>
+        <p style="margin-top:16px"><button type="button" class="btn small" id="clear">Clear filters</button></p>
+      </aside>
+      <section>
+        <div class="muted small" id="count"></div>
+        <div class="card" id="list" style="margin-top:8px"><div class="empty">Loading…</div></div>
+      </section>
+    </div>
+  </div>
+</main>
+<script type="module">
+  import { frame, esc, fmtDate, authorNames, link, qs, $ } from "./js/common.js?v=2";
+  import { ARTICLE_TYPES } from "./js/config.js?v=2";
+  const { api } = await frame("articles");
+  const [all, depts] = await Promise.all([api.articles(), api.departments()]);
+  const years = [...new Set(all.map((a) => a.published_at.slice(0, 4)))].sort().reverse();
+  $("#dept").innerHTML += depts.map((d) => `<option>${esc(d.name)}</option>`).join("");
+  $("#type").innerHTML += ARTICLE_TYPES.map((t) => `<option>${esc(t)}</option>`).join("");
+  $("#year").innerHTML += years.map((y) => `<option>${y}</option>`).join("");
+  $("#q").value = qs("q") || "";
+  $("#dept").value = qs("department") || "";
+  $("#type").value = qs("type") || "";
+  $("#year").value = qs("year") || "";
+  const kw = qs("keyword");
+  if (kw) $("#q").value = kw;
+
+  const norm = (s) => String(s || "").toLowerCase();
+  const hl = (text, terms) => {
+    const ts = terms.filter((t) => t.length > 1).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    if (!ts.length) return esc(text);
+    return String(text).split(new RegExp(`(${ts.join("|")})`, "gi")).map((part, i) => (i % 2 ? `<mark>${esc(part)}</mark>` : esc(part))).join("");
+  };
+  function render() {
+    const terms = norm($("#q").value).split(/\s+/).filter(Boolean);
+    const d = $("#dept").value, t = $("#type").value, y = $("#year").value;
+    let rows = all.filter((a) => (!d || a.department === d) && (!t || a.article_type === t) && (!y || a.published_at.startsWith(y)));
+    if (terms.length) rows = rows.filter((a) => {
+      const hay = norm([a.title, a.abstract, a.keywords.join(" "), authorNames(a.authors), a.authors.map((x) => x.affiliation).join(" "), a.department, a.manuscript_no].join(" "));
+      return terms.every((w) => hay.includes(w));
+    });
+    const s = $("#sort").value;
+    rows.sort((a, b) => s === "title" ? a.title.localeCompare(b.title) : s === "old" ? a.published_at.localeCompare(b.published_at) : b.published_at.localeCompare(a.published_at));
+    $("#count").textContent = `${rows.length} of ${all.length} article${all.length === 1 ? "" : "s"}`;
+    $("#list").innerHTML = rows.length ? rows.map((a) => `
+      <article class="article-item">
+        <div class="type-label">${esc(a.article_type)} · ${esc(a.department)}</div>
+        <h3><a href="${link("article.html?id=" + a.id)}">${hl(a.title, terms)}</a></h3>
+        <div class="authors">${hl(authorNames(a.authors), terms)}</div>
+        <p class="snippet">${hl(a.abstract, terms)}</p>
+        <div class="meta"><span>${esc(a.manuscript_no)}</span><span>Published ${fmtDate(a.published_at)}</span>
+          ${a.keywords.map((k) => `<a class="tag" href="${link("articles.html?keyword=" + encodeURIComponent(k))}">${hl(k, terms)}</a>`).join("")}</div>
+      </article>`).join("") : `<div class="empty">No articles match your search.</div>`;
+    const p = new URLSearchParams();
+    if ($("#q").value.trim()) p.set("q", $("#q").value.trim());
+    if (d) p.set("department", d); if (t) p.set("type", t); if (y) p.set("year", y);
+    if (new URLSearchParams(location.search).has("demo")) p.set("demo", "");
+    history.replaceState(null, "", "articles.html" + (p.toString() ? "?" + p.toString().replace(/demo=(&|$)/, "demo$1") : ""));
+  }
+  $("#searchForm").onsubmit = (e) => { e.preventDefault(); render(); };
+  ["q"].forEach((id) => $("#" + id).addEventListener("input", render));
+  ["dept", "type", "year", "sort"].forEach((id) => $("#" + id).addEventListener("change", render));
+  $("#clear").onclick = () => { $("#q").value = ""; $("#dept").value = $("#type").value = $("#year").value = ""; render(); };
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student sign in – AJOU Tashkent Student Research Journal</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/site.css?v=3">
+</head>
+<body>
+<main class="wrap">
+  <div class="auth-box card">
+    <div class="kicker">For AJOU University in Tashkent students</div>
+    <h1 style="font-size:28px">Student account</h1>
+    <div class="tabs" role="tablist">
+      <button class="on" data-tab="signin" role="tab">Sign in</button>
+      <button data-tab="register" role="tab">Create account</button>
+    </div>
+
+    <form id="signin">
+      <label class="field"><span id="loginLabel">Student ID</span>
+        <input type="text" name="login" autocomplete="username" required></label>
+      <label class="field"><span>Password</span>
+        <input type="password" name="password" autocomplete="current-password" required></label>
+      <button class="btn navy big" style="width:100%;justify-content:center">Sign in</button>
+      <p class="muted small" style="margin-top:14px">Forgot your password? Ask the editorial office to reset it.</p>
+    </form>
+
+    <form id="register" class="hidden">
+      <div class="notice info small">Only students of AJOU University in Tashkent can register. Your student ID must be on the university's student list.</div>
+      <label class="field"><span>Student ID</span>
+        <input type="text" name="studentId" autocomplete="username" required placeholder="e.g. U2410023" style="text-transform:uppercase">
+        <small class="hint" id="idState"></small></label>
+      <label class="field"><span>Full name</span>
+        <input type="text" name="fullName" autocomplete="name" required></label>
+      <label class="field hidden" id="emailField"><span>University e-mail</span>
+        <input type="email" name="email" autocomplete="email"></label>
+      <label class="field"><span>Password <em>(at least 8 characters)</em></span>
+        <input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+      <label class="field"><span>Repeat password</span>
+        <input type="password" name="password2" autocomplete="new-password" minlength="8" required></label>
+      <button class="btn primary big" style="width:100%;justify-content:center">Create account</button>
+    </form>
+    <div id="demoHint"></div>
+  </div>
+</main>
+<script type="module">
+  import { frame, link, toast, qs, $, $$ } from "./js/common.js?v=2";
+  import { LOGIN_MODE, UNIVERSITY_EMAIL_DOMAIN } from "./js/config.js?v=2";
+  const { api, me } = await frame("login");
+  const next = qs("next") || "submit.html";
+  if (me) location.replace(link(next));
+  const show = (t) => {
+    $$("[data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
+    $("#signin").classList.toggle("hidden", t !== "signin");
+    $("#register").classList.toggle("hidden", t !== "register");
+  };
+  $$("[data-tab]").forEach((b) => (b.onclick = () => show(b.dataset.tab)));
+  if (qs("register") !== null) show("register");
+  if (LOGIN_MODE === "email") {
+    $("#loginLabel").textContent = "University e-mail or student ID";
+    $("#emailField").classList.remove("hidden");
+    $("#emailField input").required = true;
+    if (UNIVERSITY_EMAIL_DOMAIN) $("#emailField input").placeholder = `name@${UNIVERSITY_EMAIL_DOMAIN}`;
+  }
+  if (api.mode === "demo") $("#demoHint").innerHTML = `<div class="notice warn small" style="margin-top:16px"><b>Demo accounts</b><br>
+    Editor: <code>STAFF-001</code> / <code>editor123</code><br>Student with articles: <code>U2210001</code> / <code>student123</code><br>
+    Student IDs on the list, free to register: <code>U2410023</code>, <code>U2410024</code>, <code>U2410025</code><br>Any other ID is refused.</div>`;
+
+  let t;
+  $("#register [name=studentId]").addEventListener("input", (e) => {
+    clearTimeout(t);
+    const v = e.target.value.trim();
+    $("#idState").textContent = "";
+    if (v.length < 3) return;
+    t = setTimeout(async () => {
+      const s = await api.checkStudentId(v).catch(() => "");
+      $("#idState").textContent = s === "ok" ? "✓ Student ID found on the university list" : s === "taken" ? "An account already exists for this ID — sign in instead." : s === "unknown" ? "✗ This ID is not on the AJOU University in Tashkent student list." : "";
+      $("#idState").style.color = s === "ok" ? "#15803d" : "#b91c1c";
+    }, 350);
+  });
+
+  $("#signin").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target, btn = f.querySelector("button"); btn.disabled = true;
+    try { await api.login({ login: f.login.value, password: f.password.value }); location.href = link(next); }
+    catch (err) { toast(err.message, "err"); btn.disabled = false; }
+  };
+  $("#register").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target, btn = f.querySelector("button");
+    if (f.password.value !== f.password2.value) return toast("The two passwords are different", "err");
+    if (LOGIN_MODE === "email" && UNIVERSITY_EMAIL_DOMAIN && !f.email.value.trim().toLowerCase().endsWith("@" + UNIVERSITY_EMAIL_DOMAIN))
+      return toast(`Use your @${UNIVERSITY_EMAIL_DOMAIN} e-mail`, "err");
+    btn.disabled = true;
+    try {
+      const r = await api.register({ studentId: f.studentId.value, fullName: f.fullName.value, email: f.email.value, password: f.password.value });
+      if (r.needsConfirmation) {
+        f.innerHTML = `<div class="notice ok">Account created. Open the confirmation link sent to your e-mail, then sign in.</div>`;
+      } else { toast("Account created"); location.href = link(next); }
+    } catch (err) { toast(err.message, "err"); btn.disabled = false; }
+  };
+</script>
+</body>
+</html>

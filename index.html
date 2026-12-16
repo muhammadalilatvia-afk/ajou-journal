@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AJOU Tashkent Student Research Journal</title>
+<meta name="description" content="Open-access journal and repository of student research at AJOU University in Tashkent.">
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/site.css?v=3">
+</head>
+<body>
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="kicker">AJOU University in Tashkent · Open access</div>
+      <h1>Student Research <span>Journal &amp; Repository</span></h1>
+      <p>Peer-reviewed articles, reviews and thesis summaries written by students of AJOU University in Tashkent. Free to read, free to download.</p>
+      <form id="heroSearch" role="search">
+        <input type="search" name="q" placeholder="Search titles, abstracts, authors, keywords…" aria-label="Search articles">
+        <button class="btn primary">Search</button>
+      </form>
+      <div class="stats">
+        <div><b id="stArticles">–</b><span>published articles</span></div>
+        <div><b id="stDepts">–</b><span>departments</span></div>
+        <div><b>100%</b><span>open access</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="section">
+      <div class="section-head">
+        <div><div class="kicker">Latest</div><h2>Recently published</h2></div>
+        <a class="btn" data-link href="articles.html">Browse all articles →</a>
+      </div>
+      <div class="card" id="latest"><div class="empty">Loading…</div></div>
+    </section>
+
+    <section class="section two-col" id="about">
+      <div class="card">
+        <div class="kicker">About the journal</div>
+        <h2>Research by AJOU students, for everyone</h2>
+        <p>The <b>AJOU Tashkent Student Research Journal</b> publishes original work by students of <b>AJOU University in Tashkent</b>, established in 2020 in partnership with Ajou University (Republic of Korea). It gives students a place to publish course projects, capstone and thesis research, reviews and case studies, and gives the public free access to that work.</p>
+        <p>Every manuscript is checked by the editorial office before it is published. Articles keep a permanent page with their abstract, authors and keywords, and the full text can be downloaded as a PDF.</p>
+        <p id="contact" class="muted small"></p>
+      </div>
+      <div class="card">
+        <div class="kicker">Scope</div>
+        <h2>What we publish</h2>
+        <ul>
+          <li><b>Research articles</b> — original studies with methods and results.</li>
+          <li><b>Review articles</b> — structured overviews of a field or problem.</li>
+          <li><b>Short communications</b> — early results and brief reports.</li>
+          <li><b>Case studies</b> — companies, projects, systems or places.</li>
+          <li><b>Thesis summaries</b> — condensed bachelor's theses and capstones.</li>
+          <li><b>Conference papers</b> — work presented at student or academic events.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="departments">
+      <div class="section-head"><div><div class="kicker">Departments</div><h2>Browse by department</h2></div></div>
+      <div class="dept-grid" id="deptGrid"></div>
+    </section>
+
+    <section class="section" id="submit">
+      <div class="section-head">
+        <div><div class="kicker">For students</div><h2>How to submit</h2></div>
+        <a class="btn primary" data-link href="submit.html">Submit an article →</a>
+      </div>
+      <div class="steps">
+        <div class="step"><b>Create your account</b><span class="muted small">Register with your AJOU University in Tashkent <b>student ID</b>. Only IDs on the university's student list can register.</span></div>
+        <div class="step"><b>Prepare your PDF</b><span class="muted small">The complete article as one PDF (max 20 MB): title, authors, abstract, main text, references.</span></div>
+        <div class="step"><b>Fill in the form</b><span class="muted small">Title, abstract, keywords, all authors with affiliations, department, article type and the declarations.</span></div>
+        <div class="step"><b>Follow the review</b><span class="muted small">Track the status in “My submissions”, read the editor's feedback and upload a revised version if asked.</span></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <b>Review workflow</b>
+        <div class="flow">
+          <span class="status s-submitted">Submitted</span><span class="arrow">→</span>
+          <span class="status s-under_review">Under review</span><span class="arrow">→</span>
+          <span class="status s-revisions">Revisions requested</span><span class="arrow">→</span>
+          <span class="status s-accepted">Accepted</span><span class="arrow">→</span>
+          <span class="status s-published">Published</span>
+          <span class="muted small">or</span> <span class="status s-rejected">Rejected</span>
+        </div>
+        <p class="muted small" style="margin:0">Nothing is visible to the public until the editor publishes it. Unpublished manuscripts, abstracts and PDFs can be seen only by their author and the editors.</p>
+      </div>
+    </section>
+
+    <section class="section card policy" id="policy">
+      <div class="kicker">Editorial policy</div>
+      <h2>Editorial policy</h2>
+      <div class="two-col">
+        <div>
+          <h3>Who can submit</h3>
+          <p>Current students of AJOU University in Tashkent, alone or with co-authors. Co-authors from other institutions and faculty supervisors may be listed as authors, but the submitting author must be an AJOU University in Tashkent student.</p>
+          <h3>Originality and plagiarism</h3>
+          <p>Submissions must be the authors' own work, not published elsewhere and not under review at another journal. Sources must be cited. Manuscripts may be checked for plagiarism; copied or AI-generated text presented as the authors' own work leads to rejection.</p>
+          <h3>Review</h3>
+          <p>The editorial office first checks scope and formatting, then sends the manuscript to at least one reviewer with expertise in the field, usually a faculty member. The editor decides to accept, request revisions or reject, and explains the decision to the author.</p>
+        </div>
+        <div>
+          <h3>Conflicts of interest and ethics</h3>
+          <p>Authors must declare any financial or personal relationship that could influence the work. Research with human participants needs informed consent; personal data must be anonymised.</p>
+          <h3>Open access and licence</h3>
+          <p>All published articles are free to read and download. Unless stated otherwise in the PDF, articles are published under the <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">Creative Commons Attribution 4.0 (CC BY 4.0)</a> licence; authors keep their copyright.</p>
+          <h3>Corrections and withdrawal</h3>
+          <p>Authors can ask the editorial office to correct a published article. Articles found to violate this policy may be withdrawn, with a notice on their page.</p>
+          <h3>Privacy</h3>
+          <p>Student IDs are used only to confirm that authors are AJOU University in Tashkent students. They are never shown on the public site.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<script type="module">
+  import { frame, esc, fmtDate, authorNames, link, $ } from "./js/common.js?v=2";
+  import { JOURNAL } from "./js/config.js?v=2";
+  const { api } = await frame("home");
+  document.querySelectorAll("[data-link]").forEach((a) => (a.href = link(a.getAttribute("href"))));
+  if (JOURNAL.contact) $("#contact").innerHTML = `Editorial office: <a href="mailto:${esc(JOURNAL.contact)}">${esc(JOURNAL.contact)}</a>`;
+  $("#heroSearch").onsubmit = (e) => { e.preventDefault(); location.href = link("articles.html?q=" + encodeURIComponent(e.target.q.value.trim())); };
+  const [articles, depts] = await Promise.all([api.articles(), api.departments()]);
+  $("#stArticles").textContent = articles.length;
+  $("#stDepts").textContent = depts.length;
+  $("#latest").innerHTML = articles.length ? articles.slice(0, 5).map((a) => `
+    <article class="article-item">
+      <div class="type-label">${esc(a.article_type)} · ${esc(a.department)}</div>
+      <h3><a href="${link("article.html?id=" + a.id)}">${esc(a.title)}</a></h3>
+      <div class="authors">${esc(authorNames(a.authors))}</div>
+      <p class="snippet">${esc(a.abstract)}</p>
+      <div class="meta"><span>Published ${fmtDate(a.published_at)}</span>${a.keywords.slice(0, 4).map((k) => `<span class="tag">${esc(k)}</span>`).join("")}</div>
+    </article>`).join("") : `<div class="empty">No articles have been published yet. Be the first — <a href="${link("submit.html")}">submit your article</a>.</div>`;
+  const counts = {}; articles.forEach((a) => (counts[a.department] = (counts[a.department] || 0) + 1));
+  $("#deptGrid").innerHTML = depts.map((d) => `
+    <a class="dept" href="${link("articles.html?department=" + encodeURIComponent(d.name))}">
+      <b>${esc(d.name)}</b><span>${esc(d.description)}</span>
+      <span class="count">${counts[d.name] || 0} article${counts[d.name] === 1 ? "" : "s"}</span></a>`).join("");
+</script>
+</body>
+</html>
