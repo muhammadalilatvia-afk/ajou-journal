@@ -2,8 +2,8 @@
 // (metadata in localStorage, PDFs in IndexedDB). It applies the same rules as the
 // SQL functions (student ID list, status transitions, validation) so the whole
 // flow can be tried without a database.
-import { ARTICLE_TYPES, MAX_PDF_MB } from "./config.js?v=2";
-import { makePdf } from "./sample-pdf.js?v=2";
+import { ARTICLE_TYPES, MAX_PDF_MB } from "./config.js?v=4";
+import { makePdf } from "./sample-pdf.js?v=4";
 
 const KEY = "ajou-journal-demo-v1";
 const SESSION = "ajou-journal-demo-session";

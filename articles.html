@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Articles – AJOU Tashkent Student Research Journal</title>
 <link rel="icon" href="assets/logo.png">
-<link rel="stylesheet" href="assets/site.css?v=3">
+<link rel="stylesheet" href="assets/site.css?v=4">
 </head>
 <body>
 <main class="wrap">
@@ -34,8 +34,8 @@
   </div>
 </main>
 <script type="module">
-  import { frame, esc, fmtDate, authorNames, link, qs, $ } from "./js/common.js?v=2";
-  import { ARTICLE_TYPES } from "./js/config.js?v=2";
+  import { frame, esc, fmtDate, authorNames, link, qs, $ } from "./js/common.js?v=4";
+  import { ARTICLE_TYPES } from "./js/config.js?v=4";
   const { api } = await frame("articles");
   const [all, depts] = await Promise.all([api.articles(), api.departments()]);
   const years = [...new Set(all.map((a) => a.published_at.slice(0, 4)))].sort().reverse();

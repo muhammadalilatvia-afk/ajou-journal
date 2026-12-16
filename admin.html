@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Editor panel – AJOU Tashkent Student Research Journal</title>
 <link rel="icon" href="assets/logo.png">
-<link rel="stylesheet" href="assets/site.css?v=3">
+<link rel="stylesheet" href="assets/site.css?v=4">
 </head>
 <body>
 <main class="wrap" id="root" style="margin-top:30px"><div class="empty">Loading…</div></main>
 <script type="module">
-  import { frame, esc, fmtDate, fmtDateTime, fmtSize, statusBadge, link, qs, toast, studentsFromCsv, download, csvCell, $, $$ } from "./js/common.js?v=2";
-  import { STATUS } from "./js/config.js?v=2";
+  import { frame, esc, fmtDate, fmtDateTime, fmtSize, statusBadge, link, qs, toast, studentsFromCsv, download, csvCell, $, $$ } from "./js/common.js?v=4";
+  import { STATUS } from "./js/config.js?v=4";
   const { api, me } = await frame("admin");
   const root = $("#root");
   let tab = qs("tab") || "submissions", filter = "active", selected = qs("id") || null;

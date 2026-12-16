@@ -1,4 +1,4 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY, FORCE_DEMO, JOURNAL, STATUS } from "./config.js?v=2";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, FORCE_DEMO, JOURNAL, STATUS } from "./config.js?v=4";
 
 let apiPromise = null;
 /** Supabase backend when configured, otherwise the in-browser demo backend. */
@@ -6,10 +6,10 @@ export function getApi() {
   if (!apiPromise) {
     apiPromise = (async () => {
       if (SUPABASE_URL && SUPABASE_ANON_KEY && !FORCE_DEMO) {
-        const { supabaseBackend } = await import("./supabase-backend.js?v=2");
+        const { supabaseBackend } = await import("./supabase-backend.js?v=4");
         return supabaseBackend(SUPABASE_URL, SUPABASE_ANON_KEY);
       }
-      const { demoBackend } = await import("./demo-backend.js?v=2");
+      const { demoBackend } = await import("./demo-backend.js?v=4");
       return demoBackend();
     })();
   }

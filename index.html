@@ -6,7 +6,7 @@
 <title>AJOU Tashkent Student Research Journal</title>
 <meta name="description" content="Open-access journal and repository of student research at AJOU University in Tashkent.">
 <link rel="icon" href="assets/logo.png">
-<link rel="stylesheet" href="assets/site.css?v=3">
+<link rel="stylesheet" href="assets/site.css?v=4">
 </head>
 <body>
 <main>
@@ -115,8 +115,8 @@
   </div>
 </main>
 <script type="module">
-  import { frame, esc, fmtDate, authorNames, link, $ } from "./js/common.js?v=2";
-  import { JOURNAL } from "./js/config.js?v=2";
+  import { frame, esc, fmtDate, authorNames, link, $ } from "./js/common.js?v=4";
+  import { JOURNAL } from "./js/config.js?v=4";
   const { api } = await frame("home");
   document.querySelectorAll("[data-link]").forEach((a) => (a.href = link(a.getAttribute("href"))));
   if (JOURNAL.contact) $("#contact").innerHTML = `Editorial office: <a href="mailto:${esc(JOURNAL.contact)}">${esc(JOURNAL.contact)}</a>`;

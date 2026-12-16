@@ -1,7 +1,7 @@
 // Supabase backend. Reads go through Row-Level Security; writes go through SECURITY DEFINER
 // SQL functions in supabase/001_schema.sql that check who is calling.
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
-import { LOGIN_MODE, ID_EMAIL_DOMAIN } from "./config.js?v=2";
+import { LOGIN_MODE, ID_EMAIL_DOMAIN } from "./config.js?v=4";
 
 export const idToEmail = (id) => `${String(id).trim().toLowerCase().replace(/[^a-z0-9._-]/g, "_")}@${ID_EMAIL_DOMAIN}`;
 

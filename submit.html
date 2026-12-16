@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My submissions – AJOU Tashkent Student Research Journal</title>
 <link rel="icon" href="assets/logo.png">
-<link rel="stylesheet" href="assets/site.css?v=3">
+<link rel="stylesheet" href="assets/site.css?v=4">
 </head>
 <body>
 <main class="wrap" id="root" style="margin-top:30px"><div class="empty">Loading…</div></main>
@@ -56,8 +56,8 @@
 </template>
 
 <script type="module">
-  import { frame, esc, fmtDate, fmtDateTime, fmtSize, statusBadge, link, qs, toast, checkPdf, $, $$ } from "./js/common.js?v=2";
-  import { ARTICLE_TYPES, MAX_PDF_MB, STATUS } from "./js/config.js?v=2";
+  import { frame, esc, fmtDate, fmtDateTime, fmtSize, statusBadge, link, qs, toast, checkPdf, $, $$ } from "./js/common.js?v=4";
+  import { ARTICLE_TYPES, MAX_PDF_MB, STATUS } from "./js/config.js?v=4";
   const { api, me } = await frame("submit");
   const root = $("#root");
   if (!me) location.replace(link("login.html?next=" + encodeURIComponent("submit.html" + location.search.replace(/[?&]demo\b/, ""))));

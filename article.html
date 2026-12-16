@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Article – AJOU Tashkent Student Research Journal</title>
 <link rel="icon" href="assets/logo.png">
-<link rel="stylesheet" href="assets/site.css?v=3">
+<link rel="stylesheet" href="assets/site.css?v=4">
 </head>
 <body>
 <main id="root"><div class="wrap"><div class="empty">Loading…</div></div></main>
 <script type="module">
-  import { frame, esc, fmtDate, fmtSize, link, qs, toast, $ } from "./js/common.js?v=2";
-  import { JOURNAL } from "./js/config.js?v=2";
+  import { frame, esc, fmtDate, fmtSize, link, qs, toast, $ } from "./js/common.js?v=4";
+  import { JOURNAL } from "./js/config.js?v=4";
   const { api } = await frame("articles");
   const a = qs("id") ? await api.article(qs("id")).catch(() => null) : null;
   if (!a) {

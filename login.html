@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Student sign in – AJOU Tashkent Student Research Journal</title>
 <link rel="icon" href="assets/logo.png">
-<link rel="stylesheet" href="assets/site.css?v=3">
+<link rel="stylesheet" href="assets/site.css?v=4">
 </head>
 <body>
 <main class="wrap">
@@ -45,8 +45,8 @@
   </div>
 </main>
 <script type="module">
-  import { frame, link, toast, qs, $, $$ } from "./js/common.js?v=2";
-  import { LOGIN_MODE, UNIVERSITY_EMAIL_DOMAIN } from "./js/config.js?v=2";
+  import { frame, link, toast, qs, $, $$ } from "./js/common.js?v=4";
+  import { LOGIN_MODE, UNIVERSITY_EMAIL_DOMAIN } from "./js/config.js?v=4";
   const { api, me } = await frame("login");
   const next = qs("next") || "submit.html";
   if (me) location.replace(link(next));

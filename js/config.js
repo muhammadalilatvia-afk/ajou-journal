@@ -7,8 +7,8 @@
 // The anon key is meant to be public: Row-Level Security in supabase/001_schema.sql
 // decides what each visitor can read or change.
 // ---------------------------------------------------------------------------
-export const SUPABASE_URL = "";
-export const SUPABASE_ANON_KEY = "";
+export const SUPABASE_URL = "https://nkwzqguxmtyneskfynqn.supabase.co";
+export const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5rd3pxZ3V4bXR5bmVza2Z5bnFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0Mjg3ODAsImV4cCI6MjExMzAwNDc4MH0.94dJnFS3BcP4OyKdewe2hO-iDgJSthDK0w3BhT73CNk";
 
 // Add ?demo to any page URL to try the site in demo mode even when Supabase is connected.
 export const FORCE_DEMO = new URLSearchParams(location.search).has("demo");
