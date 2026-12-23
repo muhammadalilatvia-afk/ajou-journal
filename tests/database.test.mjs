@@ -62,6 +62,16 @@ await expectOk("profiles created and whitelist claimed", async () => {
 });
 await q("update public.profiles set role = 'admin' where student_id = 'STAFF-001'");
 
+await q("insert into public.student_whitelist (student_id, email) values ('MAIL-1','one@uni.uz'),('MAIL-2','two@uni.uz'),('MAIL-3','three@uni.uz')");
+await expectOk("listed e-mail does not block a student-ID account", () => signup("MAIL-1", "mail-1@students.ajou-journal.local"));
+await expectErr("another e-mail is refused", () => signup("MAIL-2", "other@uni.uz"), /university e-mail/);
+await q("update public.app_settings set required_email_domain = 'uni.uz'");
+await expectErr("e-mail mode: the listed e-mail is required", () => signup("MAIL-2", "mail-2@students.ajou-journal.local"), /university e-mail/);
+await expectOk("e-mail mode: listed e-mail works", () => signup("MAIL-3", "three@uni.uz"));
+await q("update public.app_settings set required_email_domain = null");
+await q("delete from auth.users where email in ('mail-1@students.ajou-journal.local', 'three@uni.uz')");
+await q("delete from public.student_whitelist where student_id like 'MAIL-%'");
+
 console.log("Anonymous visitor");
 await as(null);
 await expectOk("anon check_student_id", async () => { eq((await q("select public.check_student_id('u2410024') s"))[0].s, "taken", "taken"); eq((await q("select public.check_student_id('ZZZ') s"))[0].s, "unknown", "unknown"); });

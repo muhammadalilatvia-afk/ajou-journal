@@ -139,6 +139,7 @@ declare
   sid text := upper(btrim(coalesce(new.raw_user_meta_data ->> 'student_id', '')));
   w   public.student_whitelist;
   s   public.app_settings;
+  id_mail text;
 begin
   select * into s from public.app_settings where id = 1;
   if sid = '' then
@@ -151,12 +152,16 @@ begin
   if w.claimed_by is not null then
     raise exception 'REGISTRATION_DENIED: an account already exists for student ID %', sid;
   end if;
-  if w.email is not null and lower(new.email) <> lower(w.email) then
+  -- The address the website makes from the student ID (login mode "student_id").
+  id_mail := regexp_replace(lower(sid), '[^a-z0-9._-]', '_', 'g') || '@' || lower(s.id_email_domain);
+  -- An e-mail on the list is binding only when accounts use university e-mail addresses.
+  if w.email is not null and lower(new.email) <> lower(w.email)
+     and not (s.required_email_domain is null and lower(new.email) = id_mail) then
     raise exception 'REGISTRATION_DENIED: use the university e-mail registered for this student ID';
   end if;
   if w.email is null and s.required_email_domain is not null
      and lower(new.email) not like '%@' || lower(s.required_email_domain)
-     and lower(new.email) <> regexp_replace(lower(sid), '[^a-z0-9._-]', '_', 'g') || '@' || lower(s.id_email_domain) then
+     and lower(new.email) <> id_mail then
     raise exception 'REGISTRATION_DENIED: use your @% e-mail', s.required_email_domain;
   end if;
 

@@ -131,7 +131,7 @@ Code: MIT ([LICENSE](LICENSE)). Published articles: CC BY 4.0 unless the PDF say
 
 ## Tests
 
-[`tests/database.test.mjs`](tests/database.test.mjs) runs the migration in an in-process PostgreSQL (PGlite) and checks 49 rules: the sign-up gate, what anonymous visitors, students and editors can read and change, storage upload rules, the status workflow, resubmission, publishing and unpublishing.
+[`tests/database.test.mjs`](tests/database.test.mjs) runs the migration in an in-process PostgreSQL (PGlite) and checks 53 rules: the sign-up gate, what anonymous visitors, students and editors can read and change, storage upload rules, the status workflow, resubmission, publishing and unpublishing.
 
 ```bash
 npm install --no-save @electric-sql/pglite

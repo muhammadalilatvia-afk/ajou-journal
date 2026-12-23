@@ -48,7 +48,7 @@
   import { frame, link, toast, qs, $, $$ } from "./js/common.js?v=4";
   import { LOGIN_MODE, UNIVERSITY_EMAIL_DOMAIN } from "./js/config.js?v=4";
   const { api, me } = await frame("login");
-  const next = qs("next") || "submit.html";
+  const next = /^(submit|admin|index|articles)\.html([?#]|$)/.test(qs("next") || "") ? qs("next") : "submit.html"; // only pages of this site
   if (me) location.replace(link(next));
   const show = (t) => {
     $$("[data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
